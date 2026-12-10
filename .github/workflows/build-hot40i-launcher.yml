@@ -1,0 +1,44 @@
+name: Build Hot 40i 67UI launcher
+on:
+  workflow_dispatch:
+  push:
+    paths: ['hot40i-launcher/**', '.github/workflows/build-hot40i-launcher.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - name: Build
+        working-directory: hot40i-launcher
+        run: gradle assembleDebug --no-daemon
+      - name: Name APK with version
+        run: |
+          mkdir -p out
+          V=$(grep versionName hot40i-launcher/app/build.gradle.kts | head -1 | sed 's/.*"\(.*\)".*/\1/')
+          echo "V=$V" >> "$GITHUB_ENV"
+          cp hot40i-launcher/app/build/outputs/apk/debug/*.apk "out/Hot40i-67UI-Launcher-v$V.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hot40i-67UI-Launcher-APK
+          path: out/*.apk
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="hot40i-launcher-v$V"
+          NOTES="Home screen + app drawer launcher styled after the 67client GUI.
+
+          How to install: download the APK below, install it, press Home, choose 67UI, then Always.
+          How to use: swipe up for the app drawer with search; long-press the home screen to pick a theme (Pink, Purple, Blue, Red, Emerald).
+          To go back: Settings > Apps > Default apps > Home app, pick the Infinix launcher."
+          gh release create "$TAG" out/*.apk --title "Hot 40i 67UI Launcher v$V" --notes "$NOTES" \
+            || gh release upload "$TAG" out/*.apk --clobber
