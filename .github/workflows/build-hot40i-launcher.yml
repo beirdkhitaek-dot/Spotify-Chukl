@@ -35,12 +35,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="hot40i-launcher-v$V"
-          NOTES="What's new in v1.1:
-          - iOS-style home: all apps on swipeable pages with page dots, squircle icons and a dock.
-          - Swipe up for the App Library with search; swipe down on home for search with the keyboard open.
-          - Long-press an icon for App info / Uninstall.
-          - Customise: long-press the clock or 67 badge for Theme presets, Accent, Wallpaper (67 logo / glow / plain), Grid size and Icon shape.
+          NOTES="What's new in v1.2:
+          - New app icon: 67UI now has its own icon instead of the default Android one.
 
+          Also included from v1.1: iOS-style home with swipeable pages and dock, App Library with search (swipe up), long-press an icon for App info / Uninstall.
+
+          How to use: long-press the clock or 67 badge to change Theme, Accent, Wallpaper, Grid size and Icon shape.
           How to install: download the APK below, install it, press Home, choose 67UI, then Always.
           To go back: Settings > Apps > Default apps > Home app."
           gh release create "$TAG" out/*.apk --title "Hot 40i 67UI Launcher v$V" --notes "$NOTES" \
