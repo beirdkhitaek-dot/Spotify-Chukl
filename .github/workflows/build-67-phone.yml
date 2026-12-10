@@ -42,7 +42,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="67-phone-v$V"
-          NOTES="What's new in v$V: first release of 67 Phone, a phone-in-phone app with the 67UI look (its own home screen, pages, dock, app library, wallpapers and themes).
+          NOTES="What's new in v$V:
+          - Three virtual phones (Settings > Switch phone), each with its own settings.
+          - Built-in apps: Notes, Calculator, Files and Settings.
+          - Notification shade, lock screen, recents and on-screen back / home / recents buttons.
+          - Backup and Restore of your 67UI settings and app list.
+          - Fake GPS location and device model/brand profile options (take effect once the sandbox engine is added).
 
           How to use:
           - Install the APK and open 67 Phone like any app.

@@ -1,4 +1,4 @@
-# 67 Phone (sandbox)
+# 67 Phone v3 (sandbox)
 
 A phone-in-phone with the 67UI look: its own home screen, pages, dock, app library, wallpapers and themes.
 No root or unlocked bootloader needed.

@@ -24,39 +24,43 @@ import android.widget.*
 import androidx.recyclerview.widget.*
 
 // Palette from 67client's ColorPalette / ThemeManager.
-private const val BG = 0xFF07050A.toInt()
-private const val P2 = 0xFF16111D.toInt()
-private const val P3 = 0xFF1D1727.toInt()
-private const val P4 = 0xFF272033.toInt()
-private const val TX = 0xFFF3EEF8.toInt()
-private const val TX2 = 0xFFA79FB8.toInt()
-private const val TX3 = 0xFF71697F.toInt()
-private val THEMES = listOf(
+internal const val BG = 0xFF07050A.toInt()
+internal const val P2 = 0xFF16111D.toInt()
+internal const val P3 = 0xFF1D1727.toInt()
+internal const val P4 = 0xFF272033.toInt()
+internal const val TX = 0xFFF3EEF8.toInt()
+internal const val TX2 = 0xFFA79FB8.toInt()
+internal const val TX3 = 0xFF71697F.toInt()
+internal val THEMES = listOf(
     "Pink" to 0xFFFF63B8.toInt(), "Purple" to 0xFFA85CFF.toInt(), "Blue" to 0xFF4D9FFF.toInt(),
     "Red" to 0xFFFF4D6D.toInt(), "Emerald" to 0xFF3EE690.toInt()
 )
-private const val ROWS = 5
+internal const val ROWS = 5
 
 class AppEntry(val label: String, val pkg: String, val icon: Drawable)
 
 class MainActivity : Activity() {
-    private val prefs by lazy { getSharedPreferences("ui", MODE_PRIVATE) }
-    private var accent = THEMES[0].second
-    private var wall = 0; private var cols = 4; private var shape = 0
-    private lateinit var drawer: View
-    private lateinit var search: EditText
-    private lateinit var drawerAdapter: DrawerAdapter
-    private lateinit var batteryText: TextView
-    private lateinit var batteryBar: ProgressBar
-    private lateinit var dots: LinearLayout
-    private var all = listOf<AppEntry>()
-    private var sandbox = listOf<AppEntry>()
+    internal val phone by lazy { getSharedPreferences("app", MODE_PRIVATE).getInt("phone", 1) }
+    internal val prefs by lazy { getSharedPreferences("ui$phone", MODE_PRIVATE) }
+    internal lateinit var shade: View
+    internal lateinit var lockv: View
+    internal lateinit var recents: View
+    internal var accent = THEMES[0].second
+    internal var wall = 0; private var cols = 4; private var shape = 0
+    internal lateinit var drawer: View
+    internal lateinit var search: EditText
+    internal lateinit var drawerAdapter: DrawerAdapter
+    internal lateinit var batteryText: TextView
+    internal lateinit var batteryBar: ProgressBar
+    internal lateinit var dots: LinearLayout
+    internal var all = listOf<AppEntry>()
+    internal var sandbox = listOf<AppEntry>()
 
-    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-    private fun box(color: Int, r: Int, stroke: Boolean = true) = GradientDrawable().apply {
+    internal fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+    internal fun box(color: Int, r: Int, stroke: Boolean = true) = GradientDrawable().apply {
         setColor(color); cornerRadius = dp(r).toFloat(); if (stroke) setStroke(dp(1), 0x14FFFFFF)
     }
-    private fun text(s: String, size: Float, color: Int) = TextView(this).apply { text = s; textSize = size; setTextColor(color) }
+    internal fun text(s: String, size: Float, color: Int) = TextView(this).apply { text = s; textSize = size; setTextColor(color) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -65,17 +69,19 @@ class MainActivity : Activity() {
         window.statusBarColor = BG; window.navigationBarColor = BG
         all = loadApps()
         val ids = prefs.getStringSet("box", emptySet())!!
-        sandbox = all.filter { it.pkg in ids }
+        sandbox = builtins() + all.filter { it.pkg in ids }
         val root = FrameLayout(this).apply {
-            background = WallpaperDrawable(accent, wall, resources.displayMetrics.density); fitsSystemWindows = true
+            background = WallpaperDrawable(accent, wall, resources.displayMetrics.density, if (wall == 3) android.graphics.BitmapFactory.decodeFile(java.io.File(filesDir, "wall$phone.jpg").path) else null); fitsSystemWindows = true
         }
         root.addView(buildHome())
         drawer = buildDrawer().apply { visibility = View.GONE }
         root.addView(drawer)
+        shade = buildShade().apply { visibility = View.GONE }; recents = buildRecents().apply { visibility = View.GONE }; lockv = buildLock().apply { visibility = View.GONE }
+        root.addView(shade); root.addView(recents); root.addView(lockv)
         setContentView(root)
     }
 
-    private fun loadApps(): List<AppEntry> {
+    internal fun loadApps(): List<AppEntry> {
         val pm = packageManager
         return pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
             .filter { it.activityInfo.packageName != packageName }
@@ -84,7 +90,7 @@ class MainActivity : Activity() {
     }
 
     // One icon cell, used on home pages and in the app library.
-    private fun cell(a: AppEntry): View {
+    internal fun cell(a: AppEntry): View {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(2), dp(4), dp(2), dp(4)) }
         val img = ImageView(this).apply {
             setImageDrawable(a.icon); setPadding(dp(6), dp(6), dp(6), dp(6)); background = box(P3, 0, false)
@@ -96,24 +102,24 @@ class MainActivity : Activity() {
         col.addView(img, LinearLayout.LayoutParams(dp(54), dp(54)))
         col.addView(text(a.label, 10.5f, TX).apply { maxLines = 1; gravity = Gravity.CENTER; ellipsize = TextUtils.TruncateAt.END },
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
-        col.setOnClickListener { Engines.current.launch(this, a.pkg); hideDrawer() }
+        col.setOnClickListener { launchApp(a.pkg); hideDrawer() }
         col.setOnLongClickListener { appMenu(it, a); true }
         return col
     }
 
-    private fun appMenu(v: View, a: AppEntry) {
+    internal fun appMenu(v: View, a: AppEntry) {
         PopupMenu(this, v).apply {
             menu.add("App info"); menu.add("Remove from 67 Phone")
             setOnMenuItemClickListener {
                 val uri = Uri.parse("package:${a.pkg}")
-                if (it.title?.startsWith("Remove") == true) saveBox(sandbox.map { e -> e.pkg }.toSet() - a.pkg) else startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri))
+                if (it.title.startsWith("Remove")) saveBox(sandbox.map { e -> e.pkg }.toSet() - a.pkg) else startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri))
                 true
             }
             show()
         }
     }
 
-    private fun buildHome(): View {
+    internal fun buildHome(): View {
         val home = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(14), dp(14), dp(10)) }
         val head = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; isLongClickable = true; setOnLongClickListener { styleMenu(); true } }
         head.addView(text("67", 14f, 0xFF12060C.toInt()).apply {
@@ -124,7 +130,8 @@ class MainActivity : Activity() {
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
         })
         head.addView(TextClock(this).apply { format12Hour = "EEEE, d MMMM"; format24Hour = "EEEE, d MMMM"; textSize = 14f; setTextColor(TX2) })
-        head.addView(text("Sandbox  |  engine: ${Engines.current.name}  |  tap to add apps", 11.5f, TX2).apply { setPadding(0, dp(6), 0, 0); setOnClickListener { pickApps() } })
+        head.addView(text("Phone $phone  |  engine: ${Engines.current.name}  |  tap to add apps", 11.5f, TX2).apply { setPadding(0, dp(6), 0, 0); setOnClickListener { pickApps() } })
+        home.addView(text("▾  Notifications and tools", 11.5f, TX3).apply { setPadding(dp(4), 0, 0, dp(4)); setOnClickListener { openShade() } })
         home.addView(head)
 
         val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = box(0xE616111D.toInt(), 14); setPadding(dp(14), dp(10), dp(14), dp(12)) }
@@ -163,11 +170,11 @@ class MainActivity : Activity() {
         })
         home.addView(pager, LinearLayout.LayoutParams(-1, 0, 1f))
         home.addView(dots, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4); bottomMargin = dp(8) })
-        home.addView(buildDock())
+        home.addView(buildDock()); home.addView(buildNav())
         return home
     }
 
-    private fun buildDock(): View {
+    internal fun buildDock(): View {
         val dock = LinearLayout(this).apply { gravity = Gravity.CENTER; background = box(0xCC16111D.toInt(), 24); setPadding(dp(8), dp(10), dp(8), dp(10)) }
         if (sandbox.isEmpty()) dock.addView(text("Tap the top of the screen to add apps", 12f, TX3).apply { setPadding(0, dp(18), 0, dp(18)) })
         for (e in sandbox.take(4)) {
@@ -177,15 +184,15 @@ class MainActivity : Activity() {
         return dock
     }
 
-    private fun saveBox(s: Set<String>) { prefs.edit().putStringSet("box", s).apply(); recreate() }
-    private fun pickApps() {
+    internal fun saveBox(s: Set<String>) { prefs.edit().putStringSet("box", s).apply(); recreate() }
+    internal fun pickApps() {
         val chosen = sandbox.map { it.pkg }.toMutableSet()
         AlertDialog.Builder(this).setTitle("Apps in 67 Phone")
             .setMultiChoiceItems(all.map { it.label }.toTypedArray(), BooleanArray(all.size) { all[it].pkg in chosen }) { _, i, on -> if (on) chosen.add(all[i].pkg) else chosen.remove(all[i].pkg) }
             .setPositiveButton("Save") { _, _ -> saveBox(chosen) }.setNegativeButton("Cancel", null).show()
     }
 
-    private fun buildDrawer(): View {
+    internal fun buildDrawer(): View {
         val d = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xF007050A.toInt()); setPadding(dp(14), dp(16), dp(14), 0); isClickable = true }
         search = EditText(this).apply {
             hint = "Search apps"; setHintTextColor(TX3); setTextColor(TX); textSize = 14f; setSingleLine()
@@ -203,21 +210,21 @@ class MainActivity : Activity() {
         return d
     }
 
-    private fun showDrawer(focusSearch: Boolean) {
+    internal fun showDrawer(focusSearch: Boolean) {
         drawer.visibility = View.VISIBLE; drawer.alpha = 0f; drawer.animate().alpha(1f).setDuration(140).start()
         if (focusSearch) { search.requestFocus(); (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(search, 0) }
     }
-    private fun hideDrawer() {
+    internal fun hideDrawer() {
         if (drawer.visibility != View.VISIBLE) return
         (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(search.windowToken, 0)
         search.setText(""); drawer.visibility = View.GONE
     }
 
     // Long-press the clock to open this.
-    private fun pick(title: String, opts: List<String>, f: (Int) -> Unit) =
+    internal fun pick(title: String, opts: List<String>, f: (Int) -> Unit) =
         AlertDialog.Builder(this).setTitle(title).setItems(opts.toTypedArray()) { _, i -> f(i) }.show()
-    private fun save(vararg kv: Pair<String, Int>) { prefs.edit().apply { kv.forEach { putInt(it.first, it.second) } }.apply(); recreate() }
-    private fun styleMenu() = pick("67UI style", listOf("Theme presets", "Accent colour", "Wallpaper", "Grid size", "Icon shape")) { i ->
+    internal fun save(vararg kv: Pair<String, Int>) { prefs.edit().apply { kv.forEach { putInt(it.first, it.second) } }.apply(); recreate() }
+    internal fun styleMenu() = pick("67UI style", listOf("Theme presets", "Accent colour", "Wallpaper", "Grid size", "Icon shape")) { i ->
         when (i) {
             0 -> pick("Theme presets", listOf("Hype: pink, 67 logo, squircle", "Night: blue, glow", "Toxic: emerald, 67 logo, circle")) { n ->
                 when (n) {
@@ -240,7 +247,13 @@ class MainActivity : Activity() {
         batteryText.text = "Battery  $pct%"; batteryBar.progress = pct
     }
     override fun onNewIntent(intent: Intent?) { super.onNewIntent(intent); hideDrawer() }
-    @Deprecated("Deprecated in Java") override fun onBackPressed() { hideDrawer() }
+    @Deprecated("Deprecated in Java") override fun onBackPressed() { if (lockv.visibility == View.VISIBLE) return; shade.visibility = View.GONE; recents.visibility = View.GONE; hideDrawer() }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(r: Int, c: Int, d: Intent?) {
+        super.onActivityResult(r, c, d)
+        if (c == RESULT_OK) d?.data?.let { if (r == 7) importUri(it) else if (r == 8) setWallPhoto(it) }
+    }
 
     inner class PageAdapter(private val pages: List<List<AppEntry>>) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         override fun onCreateViewHolder(p: ViewGroup, t: Int) = object : RecyclerView.ViewHolder(GridLayout(p.context).apply {

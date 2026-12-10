@@ -4,7 +4,7 @@ import android.graphics.*
 import android.graphics.drawable.Drawable
 
 /** 67 wallpaper. style 0 = giant tilted 67 logo + glow, 1 = glow only, 2 = plain. */
-class WallpaperDrawable(private val accent: Int, private val style: Int, private val d: Float) : Drawable() {
+class WallpaperDrawable(private val accent: Int, private val style: Int, private val d: Float, private val photo: Bitmap? = null) : Drawable() {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rgb = accent and 0x00FFFFFF
 
@@ -12,6 +12,11 @@ class WallpaperDrawable(private val accent: Int, private val style: Int, private
         val w = bounds.width().toFloat(); val h = bounds.height().toFloat()
         p.shader = null; p.style = Paint.Style.FILL; p.color = 0xFF07050A.toInt()
         c.drawRect(bounds, p)
+        if (style == 3 && photo != null) {
+            val sc = maxOf(w / photo.width, h / photo.height)
+            c.drawBitmap(photo, Matrix().apply { postScale(sc, sc); postTranslate((w - photo.width * sc) / 2, (h - photo.height * sc) / 2) }, p)
+            p.color = 0x99000000.toInt(); c.drawRect(bounds, p); return
+        }
         if (style == 2) return
         p.shader = RadialGradient(w * .5f, h * .26f, w * 1.15f, rgb or 0x59000000, rgb, Shader.TileMode.CLAMP)
         c.drawRect(bounds, p); p.shader = null
