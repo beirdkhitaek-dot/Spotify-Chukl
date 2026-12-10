@@ -1,0 +1,48 @@
+name: Build 67 Phone
+on:
+  workflow_dispatch:
+  push:
+    paths: ['67-phone/**', '.github/workflows/build-67-phone.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - name: Build
+        working-directory: 67-phone
+        run: gradle assembleDebug --no-daemon
+      - name: Name APK with version
+        run: |
+          mkdir -p out
+          V=$(grep versionName 67-phone/app/build.gradle.kts | head -1 | sed 's/.*"\(.*\)".*/\1/')
+          echo "V=$V" >> "$GITHUB_ENV"
+          cp 67-phone/app/build/outputs/apk/debug/*.apk "out/67-Phone-v$V.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 67-Phone-APK
+          path: out/*.apk
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="67-phone-v$V"
+          NOTES="What's new in v$V: first release of 67 Phone, a phone-in-phone app with the 67UI look (its own home screen, pages, dock, app library, wallpapers and themes).
+
+          How to use:
+          - Install the APK and open 67 Phone like any app.
+          - Tap the top text on the home screen to choose which apps live in 67 Phone.
+          - Swipe up for the library, swipe down for search, long-press an icon for App info / Remove.
+          - Long-press the clock to change theme, accent, wallpaper, grid and icon shape.
+
+          Note: the sandbox engine is not added yet, so apps open normally and are not isolated."
+          gh release create "$TAG" out/*.apk --title "67 Phone v$V" --notes "$NOTES" \
+            || gh release upload "$TAG" out/*.apk --clobber
