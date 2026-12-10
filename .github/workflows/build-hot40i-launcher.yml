@@ -35,10 +35,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="hot40i-launcher-v$V"
-          NOTES="Home screen + app drawer launcher styled after the 67client GUI.
+          NOTES="What's new in v1.1:
+          - iOS-style home: all apps on swipeable pages with page dots, squircle icons and a dock.
+          - Swipe up for the App Library with search; swipe down on home for search with the keyboard open.
+          - Long-press an icon for App info / Uninstall.
+          - Customise: long-press the clock or 67 badge for Theme presets, Accent, Wallpaper (67 logo / glow / plain), Grid size and Icon shape.
 
           How to install: download the APK below, install it, press Home, choose 67UI, then Always.
-          How to use: swipe up for the app drawer with search; long-press the home screen to pick a theme (Pink, Purple, Blue, Red, Emerald).
-          To go back: Settings > Apps > Default apps > Home app, pick the Infinix launcher."
+          To go back: Settings > Apps > Default apps > Home app."
           gh release create "$TAG" out/*.apk --title "Hot 40i 67UI Launcher v$V" --notes "$NOTES" \
             || gh release upload "$TAG" out/*.apk --clobber
