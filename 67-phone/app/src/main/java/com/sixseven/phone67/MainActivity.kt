@@ -112,7 +112,7 @@ class MainActivity : Activity() {
             menu.add("App info"); menu.add("Remove from 67 Phone")
             setOnMenuItemClickListener {
                 val uri = Uri.parse("package:${a.pkg}")
-                if (it.title.startsWith("Remove")) saveBox(sandbox.map { e -> e.pkg }.toSet() - a.pkg) else startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri))
+                if (it.title?.startsWith("Remove") == true) saveBox(sandbox.map { e -> e.pkg }.toSet() - a.pkg) else startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri))
                 true
             }
             show()
