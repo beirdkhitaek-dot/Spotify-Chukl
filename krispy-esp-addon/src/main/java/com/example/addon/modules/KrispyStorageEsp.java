@@ -65,8 +65,8 @@ public class KrispyStorageEsp extends Module {
 
     private final Setting<PistonEsp.TracerOrigin> tracerOrigin = sgGeneral.add(new EnumSetting.Builder<PistonEsp.TracerOrigin>()
         .name("tracer-origin")
-        .description("Where tracers start: the crosshair or your body.")
-        .defaultValue(PistonEsp.TracerOrigin.Body)
+        .description("Where tracers start: the crosshair or your head.")
+        .defaultValue(PistonEsp.TracerOrigin.Head)
         .visible(tracers::get)
         .build()
     );
@@ -236,10 +236,11 @@ public class KrispyStorageEsp extends Module {
 
             if (tracers.get()) {
                 double ox, oy, oz;
-                if (tracerOrigin.get() == PistonEsp.TracerOrigin.Body) {
-                    ox = mc.player.getX();
-                    oy = mc.player.getY() + mc.player.getHeight() / 2;
-                    oz = mc.player.getZ();
+                if (tracerOrigin.get() == PistonEsp.TracerOrigin.Head) {
+                    net.minecraft.util.math.Vec3d eye = mc.player.getEyePos();
+                    ox = eye.x;
+                    oy = eye.y;
+                    oz = eye.z;
                 } else {
                     ox = RenderUtils.center.x;
                     oy = RenderUtils.center.y;

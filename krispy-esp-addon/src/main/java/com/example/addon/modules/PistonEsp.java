@@ -56,8 +56,8 @@ public class PistonEsp extends Module {
 
     private final Setting<TracerOrigin> tracerOrigin = sgGeneral.add(new EnumSetting.Builder<TracerOrigin>()
         .name("tracer-origin")
-        .description("Where tracers start: the crosshair or your body.")
-        .defaultValue(TracerOrigin.Body)
+        .description("Where tracers start: the crosshair or your head.")
+        .defaultValue(TracerOrigin.Head)
         .visible(tracers::get)
         .build()
     );
@@ -69,7 +69,7 @@ public class PistonEsp extends Module {
         .build()
     );
 
-    public enum TracerOrigin { Crosshair, Body }
+    public enum TracerOrigin { Crosshair, Head }
 
     private final Color side = new Color();
     private final Color line = new Color();
@@ -107,10 +107,11 @@ public class PistonEsp extends Module {
 
             if (tracers.get()) {
                 double ox, oy, oz;
-                if (tracerOrigin.get() == TracerOrigin.Body) {
-                    ox = mc.player.getX();
-                    oy = mc.player.getY() + mc.player.getHeight() / 2;
-                    oz = mc.player.getZ();
+                if (tracerOrigin.get() == TracerOrigin.Head) {
+                    net.minecraft.util.math.Vec3d eye = mc.player.getEyePos();
+                    ox = eye.x;
+                    oy = eye.y;
+                    oz = eye.z;
                 } else {
                     ox = RenderUtils.center.x;
                     oy = RenderUtils.center.y;

@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     paths: ['krispy-esp-addon/**']
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,8 +22,21 @@ jobs:
         run: chmod +x gradlew && ./gradlew build
       - uses: actions/upload-artifact@v4
         with:
-          name: this-is-what-you-get-esp-0.3.0
+          name: this-is-what-you-get-esp-0.4.0
           path: |
             krispy-esp-addon/build/libs/*.jar
             !krispy-esp-addon/build/libs/*-sources.jar
             !krispy-esp-addon/build/libs/*-dev.jar
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp krispy-esp-addon/build/libs/this-is-what-you-get-esp-0.4.0.jar this-is-what-you-get-esp-v0.4.0.jar
+          gh release create "esp-addon-v0.4.0-build${{ github.run_number }}" this-is-what-you-get-esp-v0.4.0.jar \
+            --target "${{ github.sha }}" \
+            --title "ESP addon v0.4.0 - Head tracers" \
+            --notes "## What's new
+          Piston ESP and Krispy Storage ESP tracers can now start from your head (eye position). Head is the new default.
+
+          ## How to use
+          Open Piston ESP or Krispy Storage ESP, turn on Tracers, and set Tracer Origin to Head (or Crosshair)."
